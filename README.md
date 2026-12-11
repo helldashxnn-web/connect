@@ -1,66 +1,9 @@
-# MENNTALIST Connect Native 2.0
+# MENNTALIST Connect Native 2.0.1 — TLS hotfix
 
-Полностью нативное iOS-приложение на SwiftUI. Не использует сайт, DNS-имя, WKWebView или браузер. Подключается напрямую к VPS `208.123.185.184:18766` по HTTPS с закреплением SHA-256 отпечатка самоподписанного сертификата.
+App-only update. iOS 17+. Direct HTTPS 208.123.185.184:18766. No DNS, WebView or SSH tunnel. Do not reinstall server, regenerate certificate or change panel.py/worker.py.
 
-## Что входит
+Replace files in existing GitHub repository with the contents of this ZIP (project, app directory and codemagic.yaml at repository root). Run same workflow; sign IPA with existing signing method and same bundle ID.
 
-- Нативный интерфейс SwiftUI.
-- Статус автоматизации, занятости и последнего опубликованного значения.
-- Настройки шаблона и режимы «Однократный» / «Повторный».
-- Команды включения, выключения и восстановления обычного статуса.
-- Источник только My Password X → Inject; DEMO и чекбокс подтверждения в приложении отсутствуют.
-- Защищённая привязка устройства одноразовым кодом.
-- Токен устройства и отпечаток TLS-сертификата сохраняются в iOS Keychain.
-- API-шлюз на VPS проксирует запросы в существующую локальную панель.
+Scoped ATS exception for exact IP is required for self-signed certificate. App still uses HTTPS TLS 1.2+, verifies exact SHA-256 pin previously confirmed by user, rejects redirects and mismatched pins. No global ATS exception. Existing Keychain service and bundle ID unchanged. Verify server fingerprint in trusted SSH terminal before accepting. If no unused pairing code remains, existing server command menntalist-connect-pair revokes old device token and generates new code; do not share code or token.
 
-## Однократная установка API на VPS
-
-Скрипт `VPS/install-native-api.sh` устанавливает отдельную службу `menntalist-connect-native-api` на TCP-порт `18766` и самоподписанный TLS-сертификат с SAN IP `208.123.185.184`.
-
-Скрипт не меняет Nginx, Certbot, домены, `panel.py`, `worker.py`, Chromium, Noteify или VPN. Существующая панель должна быть активна и доступна на `127.0.0.1:18765`.
-
-Из PowerShell на компьютере:
-
-```powershell
-scp "$env:USERPROFILE\Downloads\install-native-api.sh" root@208.123.185.184:/root/
-ssh root@208.123.185.184
-```
-
-На VPS:
-
-```bash
-bash /root/install-native-api.sh
-```
-
-Установщик покажет:
-
-- адрес API `https://208.123.185.184:18766`;
-- SHA-256 отпечаток TLS-сертификата;
-- одноразовый код привязки.
-
-В приложении сравнить показанный отпечаток с отпечатком из терминала и только при полном совпадении подтвердить сертификат. Затем ввести одноразовый код. После привязки токен хранится в Keychain и код больше не нужен.
-
-Если потребуется привязать заново или заменить устройство, на VPS выполнить:
-
-```bash
-menntalist-connect-pair
-```
-
-Команда отзывает предыдущий токен и выдаёт новый одноразовый код.
-
-Если внешний firewall провайдера закрывает порт `18766`, разрешить входящий TCP `18766` в панели VPS-провайдера. UFW, если он включён, установщик откроет сам.
-
-## Сборка IPA в Codemagic
-
-1. Загрузить содержимое этого каталога в корень отдельного приватного GitHub-репозитория.
-2. Подключить репозиторий в Codemagic.
-3. Выбрать workflow `MENNTALIST Connect Native 2.0 IPA`.
-4. Запустить сборку.
-
-Результат: `MENNTALISTConnect-Native-2.0-unsigned.ipa`.
-
-Bundle ID сохранён `com.menntalist.connect`, чтобы приложение могло обновить ранее установленную WebView-версию при совпадении Team ID и подписи.
-
-## Граница ответственности
-
-API-шлюз только читает состояние и передаёт команды существующей панели через её loopback HTTP-интерфейс. Публикационный worker, Chromium profile, Inject polling, VK automation и логика сохранения статуса не переписываются.
+Static checks only on Linux; no Xcode build or device test. Build script checks ATS exception in the final built Info.plist.

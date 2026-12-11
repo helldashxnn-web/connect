@@ -67,8 +67,7 @@ private enum ConnectError: LocalizedError {
     }
 }
 
-final class PinnedServerTrustDelegate: NSObject, URLSessionDelegate {
-    var pinProvider: (() -> String?)?
+final class PinnedServerTrustDelegate: NSObject, URLSessionTaskDelegate {
     var onObservedFingerprint: ((String) -> Void)?
     var onPinMismatch: (() -> Void)?
 
@@ -78,9 +77,11 @@ final class PinnedServerTrustDelegate: NSObject, URLSessionDelegate {
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+              challenge.protectionSpace.host == PanelConfiguration.host,
+              challenge.protectionSpace.port == PanelConfiguration.port,
               let trust = challenge.protectionSpace.serverTrust,
               let certificate = SecTrustGetCertificateAtIndex(trust, 0) else {
-            completionHandler(.performDefaultHandling, nil)
+            completionHandler(.cancelAuthenticationChallenge, nil)
             return
         }
 
@@ -91,8 +92,9 @@ final class PinnedServerTrustDelegate: NSObject, URLSessionDelegate {
             self?.onObservedFingerprint?(fingerprint)
         }
 
-        guard let expected = pinProvider?(), Self.normalized(expected) == Self.normalized(fingerprint) else {
-            if pinProvider?() != nil {
+        let expected = KeychainStore.read("server-fingerprint")
+        guard let expected, Self.normalized(expected) == Self.normalized(fingerprint) else {
+            if KeychainStore.read("server-fingerprint") != nil {
                 DispatchQueue.main.async { [weak self] in self?.onPinMismatch?() }
             }
             completionHandler(.cancelAuthenticationChallenge, nil)
@@ -100,6 +102,14 @@ final class PinnedServerTrustDelegate: NSObject, URLSessionDelegate {
         }
 
         completionHandler(.useCredential, URLCredential(trust: trust))
+    }
+
+    // Never redirect a request carrying a pairing code or bearer token.
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 
     private static func normalized(_ value: String) -> String {
@@ -132,7 +142,6 @@ final class ConnectModel: ObservableObject {
         pinnedFingerprint = KeychainStore.read("server-fingerprint")
         deviceToken = KeychainStore.read("device-token")
         isPaired = deviceToken != nil && pinnedFingerprint != nil
-        trustDelegate.pinProvider = { [weak self] in self?.pinnedFingerprint }
         trustDelegate.onObservedFingerprint = { [weak self] fingerprint in
             self?.observedFingerprint = fingerprint
             if self?.pinnedFingerprint == nil {
@@ -144,7 +153,13 @@ final class ConnectModel: ObservableObject {
             self?.pinMismatch = true
             self?.isConnected = false
         }
+        resetSession()
+    }
+
+    private func resetSession() {
+        session?.finishTasksAndInvalidate()
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
         configuration.timeoutIntervalForRequest = 18
         configuration.timeoutIntervalForResource = 25
         configuration.waitsForConnectivity = false
@@ -169,8 +184,8 @@ final class ConnectModel: ObservableObject {
             errorMessage = nil
         } catch {
             isConnected = false
-            if observedFingerprint == nil {
-                errorMessage = error.localizedDescription
+            if pinnedFingerprint != nil || observedFingerprint == nil {
+                errorMessage = diagnostic(error)
             }
         }
     }
@@ -190,6 +205,7 @@ final class ConnectModel: ObservableObject {
             return
         }
         pinnedFingerprint = fingerprint
+        pinMismatch = false
         errorMessage = nil
         await pairDevice()
     }
@@ -204,6 +220,9 @@ final class ConnectModel: ObservableObject {
             errorMessage = "Введи одноразовый код привязки с VPS."
             return
         }
+        guard !pinMismatch else { return }
+        // Force a new TLS handshake after the initially rejected trust challenge.
+        resetSession()
         isLoading = true
         errorMessage = nil
         do {
@@ -220,7 +239,7 @@ final class ConnectModel: ObservableObject {
             noticeMessage = "Устройство привязано. Защищённая сессия сохранена на iPhone."
             await refresh()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = diagnostic(error)
             isConnected = false
         }
         isLoading = false
@@ -248,7 +267,7 @@ final class ConnectModel: ObservableObject {
                 isPaired = false
                 errorMessage = "Привязка устройства отозвана. Введи новый одноразовый код с VPS."
             } else {
-                errorMessage = error.localizedDescription
+                errorMessage = diagnostic(error)
             }
         }
     }
@@ -291,9 +310,18 @@ final class ConnectModel: ObservableObject {
             hasLoadedInitialState = true
             noticeMessage = state?.message
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = diagnostic(error)
         }
         actionInProgress = false
+    }
+
+    private func diagnostic(_ error: Error) -> String {
+        if pinMismatch { return "Отпечаток сертификата изменился. Подключение заблокировано." }
+        let e = error as NSError
+        if e.domain == NSURLErrorDomain {
+            return "Ошибка соединения (\(e.code)): \(e.localizedDescription)"
+        }
+        return error.localizedDescription
     }
 
     private func request(path: String, method: String, body: Data?, authenticated: Bool) async throws -> Data {
