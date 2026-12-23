@@ -22,7 +22,7 @@
 	<dict>
 		<key>NSExceptionDomains</key>
 		<dict>
-			<key>78.17.29.59</key>
+			<key>78.17.240.16</key>
 			<dict>
 				<key>NSExceptionAllowsInsecureHTTPLoads</key>
 				<true/>

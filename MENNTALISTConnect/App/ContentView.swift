@@ -61,7 +61,7 @@ struct ContentView: View {
                     .foregroundStyle(.white.opacity(0.58))
             }
             Spacer()
-            Text("NATIVE 2.0.2")
+            Text("NATIVE 2.0.3")
                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                 .tracking(0.7)
                 .foregroundStyle(.white.opacity(0.62))

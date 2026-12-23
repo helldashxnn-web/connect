@@ -164,8 +164,8 @@
 			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-			MARKETING_VERSION = 2.0.2;
-			CURRENT_PROJECT_VERSION = 3;
+			MARKETING_VERSION = 2.0.3;
+			CURRENT_PROJECT_VERSION = 4;
 			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 			PRODUCT_BUNDLE_IDENTIFIER = com.menntalist.connect;
 			PRODUCT_NAME = "$(TARGET_NAME)";
@@ -182,8 +182,8 @@
 			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-			MARKETING_VERSION = 2.0.2;
-			CURRENT_PROJECT_VERSION = 3;
+			MARKETING_VERSION = 2.0.3;
+			CURRENT_PROJECT_VERSION = 4;
 			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 			PRODUCT_BUNDLE_IDENTIFIER = com.menntalist.connect;
 			PRODUCT_NAME = "$(TARGET_NAME)";

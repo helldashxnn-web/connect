@@ -7,7 +7,7 @@ DERIVED_DATA="$BUILD_ROOT/build"
 PROJECT="$ROOT_DIR/MENNTALISTConnect.xcodeproj"
 SCHEME="MENNTALISTConnect"
 APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/MENNTALISTConnect.app"
-OUTPUT_IPA="$BUILD_ROOT/MENNTALISTConnect-Native-2.0.2-unsigned.ipa"
+OUTPUT_IPA="$BUILD_ROOT/MENNTALISTConnect-Native-2.0.3-unsigned.ipa"
 
 cd "$ROOT_DIR"
 mkdir -p "$BUILD_ROOT"
@@ -29,7 +29,7 @@ xcodebuild \
 
 test -d "$APP_PATH"
 # Verify the actual built Info.plist, not just the source.
-test "$(/usr/libexec/PlistBuddy -c 'Print :NSAppTransportSecurity:NSExceptionDomains:78.17.29.59:NSExceptionAllowsInsecureHTTPLoads' "$APP_PATH/Info.plist")" = true
+test "$(/usr/libexec/PlistBuddy -c 'Print :NSAppTransportSecurity:NSExceptionDomains:78.17.240.16:NSExceptionAllowsInsecureHTTPLoads' "$APP_PATH/Info.plist")" = true
 EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
 test -s "$APP_PATH/$EXECUTABLE"
 FILE_INFO="$(file "$APP_PATH/$EXECUTABLE")"
